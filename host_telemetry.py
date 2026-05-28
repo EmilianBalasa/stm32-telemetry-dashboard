@@ -30,6 +30,17 @@ except Exception:
 import mmap
 import struct
 
+import concurrent.futures
+
+executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+
+def get_wmi_temp():
+    if w:
+        temperature_info = w.MSAcpi_ThermalZoneTemperature()
+        if temperature_info:
+            return int((temperature_info[0].CurrentTemperature / 10.0) - 273.15)
+    return None
+
 def get_coretemp():
     try:
         shm = mmap.mmap(0, 4096, "CoreTempMappingObject", mmap.ACCESS_READ)
@@ -44,7 +55,10 @@ def get_coretemp():
         
         avg_temp = sum(temps) / core_cnt
         return int(avg_temp)
-    except Exception:
+    except Exception as e:
+        if not hasattr(get_coretemp, 'warn_once'):
+            print(f"[DEBUG] Nu am putut citi CoreTemp: {e}")
+            get_coretemp.warn_once = True
         return None
 
 def get_cpu_temp_or_load():
@@ -54,18 +68,21 @@ def get_cpu_temp_or_load():
     if ct_temp is not None and ct_temp > 0:
         return ct_temp
 
-    if HAS_WMI:
+    if HAS_WMI and not getattr(get_cpu_temp_or_load, 'wmi_frozen', False):
         try:
-            temperature_info = w.MSAcpi_ThermalZoneTemperature()
-            if temperature_info:
-                temp_c = (temperature_info[0].CurrentTemperature / 10.0) - 273.15
-                return int(temp_c)
+            future = executor.submit(get_wmi_temp)
+            temp = future.result(timeout=1.0)
+            if temp is not None:
+                return temp
+        except concurrent.futures.TimeoutError:
+            print("\n[WARNING] WMI blocat de CPU-Z/CoreTemp! Se dezactiveaza WMI.")
+            get_cpu_temp_or_load.wmi_frozen = True
         except Exception:
             pass
             
     if not hasattr(get_cpu_temp_or_load, 'warned'):
-        print("\n[WARNING] Windows WMI failed, and CoreTemp is not open!")
-        print("-> Using CPU Load % instead of temperature.\n")
+        print("\n[WARNING] WMI oprit/esuat si CoreTemp nu este accesibil (incearca Run as Administrator).")
+        print("-> Se va folosi CPU Load % in loc de temperatura pentru CPU.\n")
         get_cpu_temp_or_load.warned = True
         
     return int(psutil.cpu_percent())
@@ -100,11 +117,12 @@ def get_network_speeds():
     
     return int(down_mbps), int(up_mbps)
 
-def read_from_dashboard(ser):
+def read_from_dashboard(ser_container):
     print("UART reading thread started.")
     while True:
         try:
-            if ser.in_waiting > 0:
+            ser = ser_container[0]
+            if ser and ser.in_waiting > 0:
                 line = ser.readline().decode('utf-8').strip()
                 if line == "BTN":
                     print("=> Encoder Button Pressed! Sending Mute command to PC.")
@@ -112,41 +130,57 @@ def read_from_dashboard(ser):
                     keyboard.release(Key.media_volume_mute)
                 elif line:
                     print(f"STM32: {line}")
+            else:
+                time.sleep(0.05)
         except Exception as e:
-            print(f"UART read error: {e}")
             time.sleep(1)
-        time.sleep(0.05)
 
 def main():
-    print(f"Connecting to {BLUETOOTH_COM_PORT}...")
-    try:
-        ser = serial.Serial(BLUETOOTH_COM_PORT, BAUD_RATE, timeout=1)
-        print("Connected successfully!")
-    except Exception as e:
-        print(f"Failed to connect to {BLUETOOTH_COM_PORT}. ERROR: {e}")
-        return
-
-    t = threading.Thread(target=read_from_dashboard, args=(ser,), daemon=True)
+    ser_container = [None]
+    t = threading.Thread(target=read_from_dashboard, args=(ser_container,), daemon=True)
     t.start()
 
-    print("Starting telemetry data transmission (press Ctrl+C to stop)...")
-    try:
-        while True:
+    print(f"Starting telemetry data transmission (press Ctrl+C to stop)...")
+    
+    while True:
+        try:
+            if ser_container[0] is None:
+                print(f"Connecting to {BLUETOOTH_COM_PORT}...")
+                ser_container[0] = serial.Serial(BLUETOOTH_COM_PORT, BAUD_RATE, timeout=1, write_timeout=1)
+                print("Connected successfully!")
+            
             cpu = get_cpu_temp_or_load()
             gpu = get_gpu_temp_or_load()
             down, up = get_network_speeds()
 
             data_string = f"C:{cpu} G:{gpu} D:{down} U:{up}\n"
             
-            ser.write(data_string.encode('utf-8'))
+            ser_container[0].write(data_string.encode('utf-8'))
             print(f"Sent: {data_string.strip()}")
             
             time.sleep(0.5)
 
-    except KeyboardInterrupt:
-        print("\nStopped by user.")
-    finally:
-        ser.close()
+        except serial.SerialTimeoutException as e:
+            print(f"\n[ERROR] Serial write timeout (Bluetooth buffer full?). Reconnecting...")
+            if ser_container[0]:
+                ser_container[0].close()
+                ser_container[0] = None
+            time.sleep(1)
+        except serial.SerialException as e:
+            print(f"\n[ERROR] Serial error (disconnected?): {e}. Reconnecting in 3s...")
+            if ser_container[0]:
+                ser_container[0].close()
+                ser_container[0] = None
+            time.sleep(3)
+        except KeyboardInterrupt:
+            print("\nStopped by user.")
+            break
+        except Exception as e:
+            print(f"\n[ERROR] Unexpected error: {e}")
+            time.sleep(1)
+
+    if ser_container[0]:
+        ser_container[0].close()
 
 if __name__ == "__main__":
     main()

@@ -53,19 +53,19 @@ async fn servo_task(mut pwm: SimplePwm<'static, embassy_stm32::peripherals::TIM3
     pwm.enable(Channel::Ch1);
     pwm.enable(Channel::Ch4);
 
-    let min_duty = max_duty * 0.05;
-    let max_angle_duty = max_duty * 0.10;
+    let min_duty = max_duty * 0.025;
+    let max_angle_duty = max_duty * 0.125;
     let duty_range = max_angle_duty - min_duty;
 
     loop {
         let cpu = CPU_TEMP.load(Ordering::Relaxed) as f32;
-        let cpu_clamped = cpu.clamp(0.0, 100.0);
-        let cpu_duty = max_angle_duty - (cpu_clamped / 100.0) * duty_range;
+        let cpu_fraction = cpu.clamp(0.0, 110.0) / 110.0;
+        let cpu_duty = max_angle_duty - cpu_fraction * duty_range;
         pwm.set_duty(Channel::Ch1, cpu_duty as u32);
 
         let gpu = GPU_TEMP.load(Ordering::Relaxed) as f32;
-        let gpu_clamped = gpu.clamp(0.0, 100.0);
-        let gpu_duty = max_angle_duty - (gpu_clamped / 100.0) * duty_range;
+        let gpu_fraction = gpu.clamp(0.0, 110.0) / 110.0;
+        let gpu_duty = max_angle_duty - gpu_fraction * duty_range;
         pwm.set_duty(Channel::Ch4, gpu_duty as u32);
 
         Timer::after(Duration::from_millis(100)).await;
@@ -165,6 +165,9 @@ async fn main(spawner: Spawner) {
     config.rcc.sys = embassy_stm32::rcc::Sysclk::Msis;
     let p = embassy_stm32::init(config);
 
+    // Delay to let the OLED screen power up completely before I2C initialization
+    Timer::after(Duration::from_millis(100)).await;
+
     // OLED I2C1 (SCL: PB6, SDA: PB7)
     let i2c = I2c::new_blocking(p.I2C1, p.PB6, p.PB7, I2cConfig::default());
     let interface = ssd1306::I2CDisplayInterface::new_custom_address(i2c, 0x3C);
@@ -238,7 +241,7 @@ async fn main(spawner: Spawner) {
 
         let mut color = RGB8::new(0, 10, 0);
 
-        if cpu >= 85 || gpu >= 70 {
+        if cpu >= 80 || gpu >= 70 {
             color = RGB8::new(10, 0, 0);
             flash = !flash;
             if flash {
