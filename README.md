@@ -83,3 +83,8 @@ The script will begin sending data in the format `C:<cpu> G:<gpu> D:<down> U:<up
 ## 📜 License & Credits
 
 Developed for the PM Rust Students Course (Universitatea Politehnica Bucuresti).
+
+## 🔧 Troubleshooting
+
+- **Bluetooth connection fails / COM Port Error:** Ensure that the HC-06 module is properly paired in Windows Settings. If the script throws a `SerialException`, verify that the `BLUETOOTH_COM_PORT` variable in `host_telemetry.py` matches the outgoing port assigned by your OS.
+- **OLED Screen is blank on boot:** The STM32 boots faster than the SSD1306 display initializes. Press the physical `RESET` button on the STM32 Nucleo board to perform a warm reboot of the microcontroller while keeping the display powered.
