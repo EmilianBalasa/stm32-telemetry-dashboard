@@ -90,6 +90,9 @@ The script will begin sending data in the format `C:<cpu> G:<gpu> D:<down> U:<up
 
 Developed for the PM Rust Students Course (Universitatea Politehnica Bucuresti).
 
+### Acknowledgments
+Special thanks to the `embassy-rs` community for providing an incredibly robust asynchronous framework for bare-metal ARM microcontrollers.
+
 ## 🔧 Troubleshooting
 
 - **Bluetooth connection fails / COM Port Error:** Ensure that the HC-06 module is properly paired in Windows Settings. If the script throws a `SerialException`, verify that the `BLUETOOTH_COM_PORT` variable in `host_telemetry.py` matches the outgoing port assigned by your OS.
