@@ -1,3 +1,9 @@
+// ==============================================================================
+//  Project: PC Telemetry Dashboard
+//  Description: Embedded Rust firmware using embassy-rs. Manages async tasks
+//  for Bluetooth UART reception, PWM servo control, and OLED I2C updates.
+// ==============================================================================
+
 #![no_std]
 #![no_main]
 
