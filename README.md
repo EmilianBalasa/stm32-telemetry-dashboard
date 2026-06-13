@@ -30,8 +30,8 @@ The dashboard features a physical OLED display, servo-controlled gauges, RGB LED
 
 ### Pin Configuration
 
-| Component         | Pins Used                            | Interface   |
-|-------------------|--------------------------------------|-------------|
+| Hardware Module   | STM32 Nucleo Pins                    | Communication |
+|-------------------|--------------------------------------|---------------|
 | **OLED Display**  | `PB6` (SCL), `PB7` (SDA)             | I2C1        |
 | **Bluetooth**     | `PA0` (TX), `PA1` (RX)               | UART4       |
 | **Servos**        | `PC6` (CPU), `PC9` (GPU)             | TIM3 PWM    |
