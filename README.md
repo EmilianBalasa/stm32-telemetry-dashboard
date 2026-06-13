@@ -80,6 +80,12 @@ python host_telemetry.py
 
 The script will begin sending data in the format `C:<cpu> G:<gpu> D:<down> U:<up>` to the STM32 dashboard, and wait for commands like `BTN` from the board to mute the PC.
 
+## 🔮 Future Improvements
+
+- **Custom GUI Host Tool:** Replace the console-based Python script with a system-tray application.
+- **Dynamic Fan Curve:** Add an additional PWM channel to control a physical PC case fan based on the telemetry data.
+- **More OLED Pages:** Implement RAM usage and Disk I/O monitoring menus.
+
 ## 📜 License & Credits
 
 Developed for the PM Rust Students Course (Universitatea Politehnica Bucuresti).
