@@ -1,8 +1,13 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/sVB0pKHF)
+# 🖥️ PC Telemetry Dashboard (STM32 & Embedded Rust)
 
-# 🖥️ PC Telemetry Dashboard (STM32 & Rust)
+![Rust](https://img.shields.io/badge/Rust-Embedded%20(Embassy)-DEA584?logo=rust&logoColor=white)
+![STM32](https://img.shields.io/badge/MCU-STM32U545RE-03234B?logo=stmicroelectronics&logoColor=white)
+![Python](https://img.shields.io/badge/Host-Python%203-3776AB?logo=python&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-An embedded dashboard for your PC that displays real-time telemetry data (CPU/GPU temperatures and Network speeds) using an STM32 microcontroller and Rust. 
+An embedded desktop dashboard for your PC that displays real-time telemetry data (CPU/GPU temperatures and Network speeds) using an **STM32 microcontroller** and **Embedded Rust (`embassy-rs`)**.
+
+> 📖 **Full Build Log, Hardware Schematic & 3D Enclosure Docs:** [Dual-Interface Hybrid Telemetry Dashboard — Wyliodrin Course Showcase](https://embedded-rust-101.wyliodrin.com/docs/fils_en/project/2026/emilian.balasa)
 
 The dashboard features a physical OLED display, servo-controlled gauges, RGB LED alerts, and a rotary encoder to switch between telemetry pages and control PC media volume (mute).
 
@@ -88,7 +93,8 @@ The script will begin sending data in the format `C:<cpu> G:<gpu> D:<down> U:<up
 
 ## 📜 License & Credits
 
-Developed for the PM Rust Students Course (Universitatea Politehnica Bucuresti).
+Licensed under the [MIT License](LICENSE).  
+Originally developed for the Microprocessor Architecture / Embedded Rust course at **UNSTPB (FILS)** — [official project documentation](https://embedded-rust-101.wyliodrin.com/docs/fils_en/project/2026/emilian.balasa).
 
 ### Acknowledgments
 Special thanks to the `embassy-rs` community for providing an incredibly robust asynchronous framework for bare-metal ARM microcontrollers.
